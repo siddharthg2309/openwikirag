@@ -25,11 +25,18 @@ from openwikirag.application.wiki_page_artifacts import (
     WikiGeneratedPage,
     WikiPageArtifactConflictError,
     WikiPageArtifactInputError,
+    WikiPageArtifactIntegrityError,
     WikiPageArtifactPersistenceError,
     WikiPageArtifactService,
     WikiPageArtifactSourceMismatchError,
     WikiPageArtifactSourceNotFoundError,
     WikiPageArtifactStorageError,
+)
+from openwikirag.application.wiki_search import build_wiki_search_projection
+from openwikirag.application.wiki_search_rebuild import (
+    MAX_WIKI_SEARCH_REBUILD_BATCH,
+    WikiPageSearchRebuildInputError,
+    WikiPageSearchRebuildService,
 )
 from openwikirag.infrastructure.database import create_database_engine, create_session_factory
 from openwikirag.infrastructure.models import (
@@ -198,6 +205,31 @@ async def _count_artifacts(session: AsyncSession) -> int:
     count = await session.scalar(select(func.count(WikiPageArtifact.id)))
     assert count is not None
     return count
+
+
+async def _persist_page_artifact(context: PageArtifactContext) -> UUID:
+    persisted = await _service(context).persist(
+        tenant_id=context.tenant_id,
+        document_version_id=context.document_version_id,
+        normalized_artifact_id=context.normalized_artifact_id,
+        generation_artifact_id=context.generation_artifact_id,
+        page=context.page,
+        generation=context.generation,
+    )
+    return persisted.artifact_id
+
+
+async def _mark_page_artifact_legacy(
+    context: PageArtifactContext,
+) -> WikiPageArtifact:
+    artifact_id = await _persist_page_artifact(context)
+    artifact = await context.session.get(WikiPageArtifact, artifact_id)
+    assert artifact is not None
+    artifact.page_title = ""
+    artifact.page_search_text = ""
+    artifact.page_summary_text = None
+    await context.session.commit()
+    return artifact
 
 
 async def test_persist_stores_complete_page_package_outside_postgres(
@@ -487,4 +519,162 @@ async def test_corrupted_existing_page_object_is_not_reused(
             generation_artifact_id=page_artifact_context.generation_artifact_id,
             page=page_artifact_context.page,
             generation=page_artifact_context.generation,
+        )
+
+
+async def test_wiki_search_rebuild_dry_run_validates_without_persisting(
+    page_artifact_context: PageArtifactContext,
+) -> None:
+    artifact = await _mark_page_artifact_legacy(page_artifact_context)
+    result = await WikiPageSearchRebuildService(
+        page_artifact_context.session,
+        page_artifact_context.storage,
+    ).rebuild(tenant_id=page_artifact_context.tenant_id)
+
+    await page_artifact_context.session.refresh(artifact)
+    assert result.scanned == 1
+    assert result.validated == 1
+    assert result.would_rebuild == 1
+    assert result.rebuilt == 0
+    assert result.skipped == 0
+    assert result.dry_run is True
+    assert artifact.page_title == ""
+    assert artifact.page_search_text == ""
+    assert artifact.page_summary_text is None
+
+
+async def test_wiki_search_rebuild_apply_is_rebuildable_and_idempotent(
+    page_artifact_context: PageArtifactContext,
+) -> None:
+    artifact = await _mark_page_artifact_legacy(page_artifact_context)
+    expected = build_wiki_search_projection(
+        page=page_artifact_context.page,
+        generation=page_artifact_context.generation,
+    )
+    service = WikiPageSearchRebuildService(
+        page_artifact_context.session,
+        page_artifact_context.storage,
+    )
+
+    result = await service.rebuild(
+        tenant_id=page_artifact_context.tenant_id,
+        dry_run=False,
+    )
+    await page_artifact_context.session.refresh(artifact)
+    repeated = await service.rebuild(
+        tenant_id=page_artifact_context.tenant_id,
+        dry_run=False,
+    )
+    await page_artifact_context.session.refresh(artifact)
+
+    assert result.scanned == result.validated == result.rebuilt == 1
+    assert result.would_rebuild == result.skipped == 0
+    assert result.dry_run is False
+    assert artifact.page_title == expected.title
+    assert artifact.page_search_text == expected.search_text
+    assert artifact.page_summary_text == expected.summary_text
+    assert repeated.scanned == repeated.validated == repeated.rebuilt == 0
+
+
+async def test_wiki_search_rebuild_tenant_scope_excludes_foreign_page_rows(
+    page_artifact_context: PageArtifactContext,
+) -> None:
+    artifact = await _mark_page_artifact_legacy(page_artifact_context)
+    result = await WikiPageSearchRebuildService(
+        page_artifact_context.session,
+        page_artifact_context.storage,
+    ).rebuild(tenant_id=page_artifact_context.foreign_tenant_id, dry_run=False)
+
+    await page_artifact_context.session.refresh(artifact)
+    assert result.scanned == result.rebuilt == result.would_rebuild == 0
+    assert artifact.page_search_text == ""
+
+
+async def test_wiki_search_rebuild_rejects_corrupt_page_object_without_writing(
+    page_artifact_context: PageArtifactContext,
+) -> None:
+    artifact = await _mark_page_artifact_legacy(page_artifact_context)
+    await page_artifact_context.storage.put(
+        object_key=artifact.artifact_object_key,
+        data=b"tampered page object",
+        content_type="application/json",
+    )
+
+    service = WikiPageSearchRebuildService(
+        page_artifact_context.session,
+        page_artifact_context.storage,
+    )
+    with pytest.raises(WikiPageArtifactIntegrityError):
+        await service.rebuild(
+            tenant_id=page_artifact_context.tenant_id,
+            dry_run=False,
+        )
+
+    await page_artifact_context.session.refresh(artifact)
+    assert artifact.page_search_text == ""
+
+
+async def test_wiki_search_rebuild_rejects_missing_page_object_without_writing(
+    page_artifact_context: PageArtifactContext,
+) -> None:
+    artifact = await _mark_page_artifact_legacy(page_artifact_context)
+    await page_artifact_context.storage.delete(object_key=artifact.artifact_object_key)
+
+    service = WikiPageSearchRebuildService(
+        page_artifact_context.session,
+        page_artifact_context.storage,
+    )
+    with pytest.raises(WikiPageArtifactStorageError):
+        await service.rebuild(
+            tenant_id=page_artifact_context.tenant_id,
+            dry_run=False,
+        )
+
+    await page_artifact_context.session.refresh(artifact)
+    assert artifact.page_search_text == ""
+
+
+async def test_wiki_search_rebuild_cas_does_not_overwrite_a_winner(
+    page_artifact_context: PageArtifactContext,
+) -> None:
+    artifact = await _mark_page_artifact_legacy(page_artifact_context)
+    artifact.page_title = "Concurrent winner"
+    artifact.page_search_text = "winner projection"
+    await page_artifact_context.session.commit()
+
+    changed = await artifact_repository.WikiPageArtifactRepository(
+        page_artifact_context.session
+    ).update_search_projection_if_empty(
+        tenant_id=page_artifact_context.tenant_id,
+        artifact_id=artifact.id,
+        page_title="stale title",
+        page_search_text="stale projection",
+        page_summary_text="stale summary",
+    )
+    await page_artifact_context.session.commit()
+    await page_artifact_context.session.refresh(artifact)
+
+    assert changed is False
+    assert artifact.page_title == "Concurrent winner"
+    assert artifact.page_search_text == "winner projection"
+
+
+@pytest.mark.parametrize(
+    ("limit", "dry_run"),
+    [(0, True), (MAX_WIKI_SEARCH_REBUILD_BATCH + 1, True), (1, 1)],
+)
+async def test_wiki_search_rebuild_rejects_unbounded_or_invalid_controls(
+    page_artifact_context: PageArtifactContext,
+    limit: int,
+    dry_run: object,
+) -> None:
+    service = WikiPageSearchRebuildService(
+        page_artifact_context.session,
+        page_artifact_context.storage,
+    )
+    with pytest.raises(WikiPageSearchRebuildInputError):
+        await service.rebuild(
+            tenant_id=page_artifact_context.tenant_id,
+            limit=limit,
+            dry_run=dry_run,  # type: ignore[arg-type]
         )

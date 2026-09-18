@@ -289,6 +289,7 @@ async def test_postgres_rls_filters_derived_artifacts_and_rejects_foreign_writes
     manifest_id = uuid4()
     generation_id = uuid4()
     page_id = uuid4()
+    legacy_page_id = uuid4()
     knowledge_id = uuid4()
 
     await set_tenant_context(postgres_session, tenant_a.id)
@@ -361,6 +362,17 @@ async def test_postgres_rls_filters_derived_artifacts_and_rejects_foreign_writes
         page_summary_text="Structured tenant-scoped knowledge.",
         artifact_object_key=f"tenants/{tenant_a.id}/page.json",
     )
+    legacy_page = WikiPageArtifact(
+        id=legacy_page_id,
+        tenant_id=tenant_a.id,
+        document_version_id=version_id,
+        normalized_artifact_id=normalized_id,
+        generation_artifact_id=generation_id,
+        page_checksum="7" * 64,
+        generation_result_checksum_sha256="3" * 64,
+        content_checksum_sha256="8" * 64,
+        artifact_object_key=f"tenants/{tenant_a.id}/legacy-page.json",
+    )
     knowledge = KnowledgeArtifactRow(
         id=knowledge_id,
         tenant_id=tenant_a.id,
@@ -374,7 +386,7 @@ async def test_postgres_rls_filters_derived_artifacts_and_rejects_foreign_writes
     await postgres_session.flush()
     postgres_session.add_all((manifest, generation))
     await postgres_session.flush()
-    postgres_session.add_all((page, knowledge))
+    postgres_session.add_all((page, legacy_page, knowledge))
     await postgres_session.flush()
     await postgres_session.commit()
 
@@ -383,9 +395,20 @@ async def test_postgres_rls_filters_derived_artifacts_and_rejects_foreign_writes
         (ChunkManifestArtifact, manifest_id),
         (WikiGenerationArtifact, generation_id),
         (WikiPageArtifact, page_id),
+        (WikiPageArtifact, legacy_page_id),
         (KnowledgeArtifactRow, knowledge_id),
     )
     await set_tenant_context(postgres_session, tenant_a.id)
+    wiki_hits = await WikiPageArtifactRepository(postgres_session).search_page_artifacts(
+        tenant_id=tenant_a.id,
+        query_terms=("structured", "knowledge"),
+        limit=5,
+    )
+    assert wiki_hits and wiki_hits[0][0].id == page_id
+    unindexed = await WikiPageArtifactRepository(
+        postgres_session
+    ).list_unindexed_page_artifacts(tenant_id=tenant_a.id, limit=5)
+    assert [artifact.id for artifact in unindexed] == [legacy_page_id]
     for model, artifact_id in derived_rows:
         visible_id = await postgres_session.scalar(
             select(model.id).where(model.id == artifact_id)
@@ -393,11 +416,46 @@ async def test_postgres_rls_filters_derived_artifacts_and_rejects_foreign_writes
         assert visible_id == artifact_id
 
     await set_tenant_context(postgres_session, tenant_b.id)
+    assert await WikiPageArtifactRepository(postgres_session).search_page_artifacts(
+        tenant_id=tenant_b.id,
+        query_terms=("structured",),
+        limit=5,
+    ) == []
+    assert await WikiPageArtifactRepository(
+        postgres_session
+    ).list_unindexed_page_artifacts(tenant_id=tenant_b.id, limit=5) == []
+    assert not await WikiPageArtifactRepository(
+        postgres_session
+    ).update_search_projection_if_empty(
+        tenant_id=tenant_a.id,
+        artifact_id=legacy_page_id,
+        page_title="forged cross-tenant update",
+        page_search_text="forged foreign projection",
+        page_summary_text=None,
+    )
     for model, artifact_id in derived_rows:
         visible_id = await postgres_session.scalar(
             select(model.id).where(model.id == artifact_id)
         )
         assert visible_id is None
+
+    await set_tenant_context(postgres_session, tenant_a.id)
+    assert await WikiPageArtifactRepository(
+        postgres_session
+    ).update_search_projection_if_empty(
+        tenant_id=tenant_a.id,
+        artifact_id=legacy_page_id,
+        page_title="Rebuilt legacy page",
+        page_search_text="rebuilt legacy wiki projection",
+        page_summary_text="Rebuilt summary.",
+    )
+    await postgres_session.commit()
+    await set_tenant_context(postgres_session, tenant_a.id)
+    rebuilt = await postgres_session.scalar(
+        select(WikiPageArtifact).where(WikiPageArtifact.id == legacy_page_id)
+    )
+    assert rebuilt is not None
+    assert rebuilt.page_search_text == "rebuilt legacy wiki projection"
 
     forged = NormalizedDocumentArtifact(
         id=uuid4(),

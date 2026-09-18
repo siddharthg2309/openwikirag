@@ -267,3 +267,32 @@ class WikiPageArtifactRepository:
             ),
         )
         return result.rowcount == 1
+
+    async def update_search_projection_if_empty(
+        self,
+        *,
+        tenant_id: UUID,
+        artifact_id: UUID,
+        page_title: str,
+        page_search_text: str,
+        page_summary_text: str | None,
+    ) -> bool:
+        """Populate derived search fields only while the row remains unindexed."""
+
+        result = cast(
+            CursorResult[Any],
+            await self._session.execute(
+                update(WikiPageArtifact)
+                .where(
+                    WikiPageArtifact.id == artifact_id,
+                    WikiPageArtifact.tenant_id == tenant_id,
+                    WikiPageArtifact.page_search_text == "",
+                )
+                .values(
+                    page_title=page_title,
+                    page_search_text=page_search_text,
+                    page_summary_text=page_summary_text,
+                )
+            ),
+        )
+        return result.rowcount == 1
