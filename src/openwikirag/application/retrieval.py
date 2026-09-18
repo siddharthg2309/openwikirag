@@ -1,5 +1,6 @@
 """Provider-neutral tenant-scoped candidate retrieval contracts."""
 
+import asyncio
 import hashlib
 import math
 import unicodedata
@@ -294,9 +295,11 @@ class CandidateRetrievalService:
 
         dense_candidates: tuple[SearchCandidate, ...] = ()
         sparse_candidates: tuple[SearchCandidate, ...] = ()
-        if request.mode in {"dense", "hybrid"}:
+        if request.mode == "hybrid":
+            dense_candidates, sparse_candidates = await self._retrieve_hybrid(request)
+        elif request.mode == "dense":
             dense_candidates = await self._retrieve_dense(request)
-        if request.mode in {"sparse", "hybrid"}:
+        elif request.mode == "sparse":
             sparse_candidates = await self._retrieve_sparse(request)
         return CandidateRetrievalResult(
             tenant_id=request.tenant_id,
@@ -307,6 +310,25 @@ class CandidateRetrievalService:
             dense_candidates=dense_candidates,
             sparse_candidates=sparse_candidates,
         )
+
+    async def _retrieve_hybrid(
+        self,
+        request: SearchRequest,
+    ) -> tuple[tuple[SearchCandidate, ...], tuple[SearchCandidate, ...]]:
+        """Run independent hybrid legs together and drain siblings on failure."""
+
+        dense_task = asyncio.create_task(self._retrieve_dense(request))
+        sparse_task = asyncio.create_task(self._retrieve_sparse(request))
+        tasks = (dense_task, sparse_task)
+        try:
+            dense_candidates, sparse_candidates = await asyncio.gather(*tasks)
+        except BaseException:
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            raise
+        return dense_candidates, sparse_candidates
 
     async def _retrieve_dense(
         self,

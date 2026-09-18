@@ -1,5 +1,6 @@
 """Proof for tenant-scoped provider-neutral candidate retrieval."""
 
+import asyncio
 import hashlib
 from collections.abc import Callable
 from uuid import UUID
@@ -154,6 +155,64 @@ class RecordingSparseProvider:
         return await DeterministicHashSparseEmbeddingProvider().embed(request)
 
 
+class CoordinatedCandidateIndex:
+    """Coordinate leg entry to prove fan-out and sibling cleanup deterministically."""
+
+    def __init__(self, points: tuple[VectorPoint, ...], *, fail_dense: bool = False) -> None:
+        self._inner = InMemoryCandidateIndex(points)
+        self.fail_dense = fail_dense
+        self.dense_started = asyncio.Event()
+        self.sparse_started = asyncio.Event()
+        self.release = asyncio.Event()
+        self.dense_cancelled = asyncio.Event()
+        self.sparse_cancelled = asyncio.Event()
+
+    async def search_dense(
+        self,
+        *,
+        tenant_id: UUID,
+        query: DenseEmbedding,
+        filters: SearchFilters,
+        limit: int,
+    ) -> tuple[SearchCandidate, ...]:
+        self.dense_started.set()
+        await self.sparse_started.wait()
+        if self.fail_dense:
+            raise RuntimeError("synthetic dense index failure")
+        try:
+            await self.release.wait()
+        except asyncio.CancelledError:
+            self.dense_cancelled.set()
+            raise
+        return await self._inner.search_dense(
+            tenant_id=tenant_id,
+            query=query,
+            filters=filters,
+            limit=limit,
+        )
+
+    async def search_sparse(
+        self,
+        *,
+        tenant_id: UUID,
+        query: SparseEmbedding,
+        filters: SearchFilters,
+        limit: int,
+    ) -> tuple[SearchCandidate, ...]:
+        self.sparse_started.set()
+        try:
+            await self.release.wait()
+        except asyncio.CancelledError:
+            self.sparse_cancelled.set()
+            raise
+        return await self._inner.search_sparse(
+            tenant_id=tenant_id,
+            query=query,
+            filters=filters,
+            limit=limit,
+        )
+
+
 async def test_dense_mode_calls_only_dense_leg() -> None:
     dense = RecordingDenseProvider()
     sparse = RecordingSparseProvider()
@@ -232,6 +291,69 @@ async def test_hybrid_mode_returns_separate_deterministic_rankings() -> None:
     assert tuple(candidate.rank for candidate in first.sparse_candidates) == tuple(
         range(1, len(first.sparse_candidates) + 1)
     )
+
+
+async def test_hybrid_legs_overlap_before_results_are_joined() -> None:
+    index = CoordinatedCandidateIndex(await _points())
+    service = CandidateRetrievalService(index, config=_config())
+    task = asyncio.create_task(
+        service.retrieve(SearchRequest(tenant_id=TENANT_ID, query="JWT authentication"))
+    )
+
+    try:
+        await asyncio.wait_for(
+            asyncio.gather(index.dense_started.wait(), index.sparse_started.wait()),
+            timeout=1,
+        )
+    except TimeoutError:
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        pytest.fail("Hybrid retrieval did not start both legs concurrently.")
+
+    index.release.set()
+    result = await task
+    assert result.dense_candidates
+    assert result.sparse_candidates
+
+
+async def test_hybrid_leg_failure_cancels_and_drains_its_sibling() -> None:
+    index = CoordinatedCandidateIndex(await _points(), fail_dense=True)
+    service = CandidateRetrievalService(index, config=_config())
+
+    with pytest.raises(RetrievalDependencyError):
+        await service.retrieve(
+            SearchRequest(tenant_id=TENANT_ID, query="JWT authentication")
+        )
+
+    assert index.dense_started.is_set()
+    assert index.sparse_started.is_set()
+    assert index.sparse_cancelled.is_set()
+
+
+async def test_caller_cancellation_cancels_and_drains_both_hybrid_legs() -> None:
+    index = CoordinatedCandidateIndex(await _points())
+    service = CandidateRetrievalService(index, config=_config())
+    task = asyncio.create_task(
+        service.retrieve(SearchRequest(tenant_id=TENANT_ID, query="JWT authentication"))
+    )
+    try:
+        await asyncio.wait_for(
+            asyncio.gather(index.dense_started.wait(), index.sparse_started.wait()),
+            timeout=1,
+        )
+    except TimeoutError:
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        pytest.fail("Hybrid retrieval did not start both legs concurrently.")
+
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    assert index.dense_cancelled.is_set()
+    assert index.sparse_cancelled.is_set()
 
 
 async def test_dense_ties_use_stable_point_id_order() -> None:
