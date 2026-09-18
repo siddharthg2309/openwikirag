@@ -1,9 +1,10 @@
 """Tenant-scoped persistence primitives for self-contained WikiRAG pages."""
 
+import re
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import func, literal_column, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -59,6 +60,107 @@ class WikiPageArtifactRepository:
         )
         result = await self._session.scalars(statement)
         return list(result.all())
+
+    async def list_unindexed_page_artifacts(
+        self,
+        *,
+        tenant_id: UUID,
+        limit: int,
+    ) -> list[WikiPageArtifact]:
+        """List the oldest tenant-local page rows missing their search projection."""
+
+        result = await self._session.scalars(
+            select(WikiPageArtifact)
+            .where(
+                WikiPageArtifact.tenant_id == tenant_id,
+                WikiPageArtifact.page_search_text == "",
+            )
+            .order_by(WikiPageArtifact.created_at.asc(), WikiPageArtifact.id.asc())
+            .limit(limit)
+        )
+        return list(result.all())
+
+    async def search_page_artifacts(
+        self,
+        *,
+        tenant_id: UUID,
+        query_terms: tuple[str, ...],
+        limit: int,
+    ) -> list[tuple[WikiPageArtifact, float]]:
+        """Return tenant-local full-text matches, with a deterministic SQLite test path."""
+
+        if not query_terms:
+            return []
+
+        bind = self._session.bind
+        if bind is not None and bind.dialect.name == "postgresql":
+            search_vector = func.setweight(
+                func.to_tsvector(
+                    literal_column("'simple'::regconfig"), WikiPageArtifact.page_title
+                ),
+                literal_column("'A'"),
+            ).op("||")(
+                func.setweight(
+                    func.to_tsvector(
+                        literal_column("'simple'::regconfig"),
+                        WikiPageArtifact.page_search_text,
+                    ),
+                    literal_column("'B'"),
+                )
+            )
+            query_vector = func.plainto_tsquery(
+                literal_column("'simple'::regconfig"), " ".join(query_terms)
+            )
+            rank = func.ts_rank_cd(search_vector, query_vector)
+            statement = (
+                select(WikiPageArtifact, rank.label("rank"))
+                .where(
+                    WikiPageArtifact.tenant_id == tenant_id,
+                    WikiPageArtifact.page_search_text != "",
+                    search_vector.bool_op("@@")(query_vector),
+                )
+                .order_by(
+                    rank.desc(),
+                    WikiPageArtifact.created_at.desc(),
+                    WikiPageArtifact.id.desc(),
+                )
+                .limit(limit)
+            )
+            rows = await self._session.execute(statement)
+            return [
+                (cast(WikiPageArtifact, row[0]), float(row[1])) for row in rows.all()
+            ]
+
+        # SQLite is used for isolated application tests and does not implement
+        # PostgreSQL tsvector/GIN. Keep that fallback bounded and deterministic;
+        # production PostgreSQL uses the indexed query above.
+        statement = (
+            select(WikiPageArtifact)
+            .where(
+                WikiPageArtifact.tenant_id == tenant_id,
+                WikiPageArtifact.page_search_text != "",
+            )
+            .order_by(WikiPageArtifact.created_at.desc(), WikiPageArtifact.id.desc())
+            .limit(10_000)
+        )
+        scalar_rows = await self._session.scalars(statement)
+        query = set(query_terms)
+        ranked: list[tuple[WikiPageArtifact, float]] = []
+        for artifact in scalar_rows.all():
+            title_terms = set(re.findall(r"[\w]+", artifact.page_title.casefold()))
+            body_terms = set(re.findall(r"[\w]+", artifact.page_search_text.casefold()))
+            matched = 4 * len(query & title_terms) + len(query & body_terms)
+            if matched:
+                ranked.append((artifact, matched / len(query)))
+        ranked.sort(
+            key=lambda item: (
+                item[1],
+                item[0].created_at,
+                str(item[0].id),
+            ),
+            reverse=True,
+        )
+        return ranked[:limit]
 
     async def get_generation_artifact(
         self,
@@ -116,6 +218,9 @@ class WikiPageArtifactRepository:
         page_checksum: str,
         generation_result_checksum_sha256: str,
         content_checksum_sha256: str,
+        page_title: str,
+        page_search_text: str,
+        page_summary_text: str | None,
         artifact_object_key: str,
         review_status: str = "draft",
     ) -> WikiPageArtifact:
@@ -129,6 +234,9 @@ class WikiPageArtifactRepository:
             page_checksum=page_checksum,
             generation_result_checksum_sha256=generation_result_checksum_sha256,
             content_checksum_sha256=content_checksum_sha256,
+            page_title=page_title,
+            page_search_text=page_search_text,
+            page_summary_text=page_summary_text,
             artifact_object_key=artifact_object_key,
             review_status=review_status,
         )

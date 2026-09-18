@@ -22,6 +22,7 @@ from openwikirag.application.deduplication import EvidenceGroup, deduplicate_evi
 from openwikirag.application.evidence import EvidenceIntegrityError, EvidenceNotFoundError
 from openwikirag.application.fusion import ReciprocalRankFusionService
 from openwikirag.application.graph_projection import GraphProjectionError
+from openwikirag.application.query_routing import QueryRoutePlan
 from openwikirag.application.reranking import RerankingProviderError, RerankingService
 from openwikirag.application.retrieval import CandidateRetrievalResult, SearchFilters, SearchRequest
 from openwikirag.application.search import SearchService
@@ -55,6 +56,7 @@ class AnswerState(TypedDict, total=False):
     user: str
     provider: str
     request: dict[str, Any]
+    route: dict[str, Any] | None
     candidates: dict[str, Any] | None
     groups: list[dict[str, Any]] | None
     sources: list[dict[str, Any]] | None
@@ -190,8 +192,15 @@ class AnswerWorkflow:
                 raise RerankingProviderError("No reranker configured.")
             return {}
         if name == "retrieve":
-            result = await self.search.retrieval.retrieve(spec)
-            return {"candidates": result.model_dump(mode="json")}
+            result, route = await self.search.retrieve_for_answer(
+                principal=self.principal,
+                request=spec,
+                explicit_graph_hops=request.graph_hops,
+            )
+            return {
+                "candidates": result.model_dump(mode="json"),
+                "route": route.model_dump(mode="json"),
+            }
         if name == "fuse":
             candidates = CandidateRetrievalResult.model_validate(state["candidates"])
             fused = ReciprocalRankFusionService().fuse(candidates)
@@ -214,14 +223,27 @@ class AnswerWorkflow:
                     break
             return {"sources": [item.model_dump(mode="json") for item in found], "groups": None}
         if name == "graph":
-            if request.graph_hops:
+            route = QueryRoutePlan.model_validate(
+                state.get("route")
+                or {
+                    "kind": "graph_rag" if request.graph_hops else "tenant_rag",
+                    "reason": (
+                        "explicit_graph_request"
+                        if request.graph_hops
+                        else "detailed_or_ambiguous"
+                    ),
+                    "graph_hops": request.graph_hops,
+                }
+            )
+            graph_hops = max(request.graph_hops, route.graph_hops)
+            if graph_hops:
                 if self.search.graph is None:
                     raise GraphProjectionError("Graph is unavailable.")
                 await self._fresh(sources)
                 expansion = await self.search.graph.expand(
                     principal=self.principal,
                     seeds=sources,
-                    hops=request.graph_hops,
+                    hops=graph_hops,
                     filters=spec.filters,
                 )
                 merged = {item.identity: item for item in sources}

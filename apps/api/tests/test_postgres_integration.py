@@ -40,6 +40,9 @@ from openwikirag.infrastructure.models import (
 from openwikirag.infrastructure.repositories.audit import AuditRepository
 from openwikirag.infrastructure.repositories.documents import DocumentRepository
 from openwikirag.infrastructure.repositories.identity import IdentityRepository
+from openwikirag.infrastructure.repositories.wiki_page_artifacts import (
+    WikiPageArtifactRepository,
+)
 from openwikirag.security.authentication import JWTAuthenticator
 from openwikirag.security.authorization import Role
 
@@ -353,6 +356,9 @@ async def test_postgres_rls_filters_derived_artifacts_and_rejects_foreign_writes
         page_checksum="e" * 64,
         generation_result_checksum_sha256="3" * 64,
         content_checksum_sha256="4" * 64,
+        page_title="Derived Wiki overview",
+        page_search_text="structured knowledge graph routing",
+        page_summary_text="Structured tenant-scoped knowledge.",
         artifact_object_key=f"tenants/{tenant_a.id}/page.json",
     )
     knowledge = KnowledgeArtifactRow(

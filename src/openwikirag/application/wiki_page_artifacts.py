@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from openwikirag.application.wiki import WikiPage
 from openwikirag.application.wiki_generation import WikiGenerationResult
+from openwikirag.application.wiki_search import build_wiki_search_projection
 from openwikirag.infrastructure.models import WikiGenerationArtifact, WikiPageArtifact
 from openwikirag.infrastructure.repositories.wiki_page_artifacts import (
     WikiPageArtifactRepository,
@@ -262,6 +263,7 @@ class WikiPageArtifactService:
 
         content_bytes = package.canonical_bytes()
         content_checksum = package.checksum_sha256
+        search_projection = build_wiki_search_projection(page=page, generation=generation)
         object_key = _artifact_object_key(
             tenant_id=tenant_id,
             document_version_id=document_version_id,
@@ -316,6 +318,9 @@ class WikiPageArtifactService:
                 page_checksum=page.checksum_sha256,
                 generation_result_checksum_sha256=generation.checksum_sha256,
                 content_checksum_sha256=content_checksum,
+                page_title=search_projection.title,
+                page_search_text=search_projection.search_text,
+                page_summary_text=search_projection.summary_text,
                 artifact_object_key=object_key,
             )
             await self._session.commit()

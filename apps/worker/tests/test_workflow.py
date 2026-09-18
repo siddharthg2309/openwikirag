@@ -92,6 +92,27 @@ async def test_inspectable_workflow_and_owner_scope(graph_context: GraphContext)
         await workflow(ctx, saver).execute(run_id)
 
 
+async def test_relation_question_automatically_uses_bounded_graph_expansion(
+    graph_context: GraphContext,
+) -> None:
+    service = workflow(graph_context, InMemorySaver())
+    run_id = uuid4()
+    answer = await service.execute(
+        run_id,
+        AnswerRequest(
+            query="How are Aurora and Borealis related?",
+            mode="sparse",
+        ),
+    )
+    snapshot = await service.graph.aget_state(service.config(run_id))
+
+    assert answer.status == "answered"
+    assert answer.citations
+    assert snapshot.values["route"]["kind"] == "graph_rag"
+    assert snapshot.values["route"]["graph_hops"] == 1
+    assert "graph" in snapshot.values["trace"]
+
+
 async def test_failed_generation_resumes_without_retrieving_again(
     graph_context: GraphContext,
 ) -> None:

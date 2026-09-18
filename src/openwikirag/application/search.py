@@ -13,13 +13,20 @@ from openwikirag.application.evidence import (
 from openwikirag.application.fusion import ReciprocalRankFusionService, RrfFusionConfig
 from openwikirag.application.graph_projection import GraphProjectionError
 from openwikirag.application.graph_retrieval import GraphExpansion, GraphExpansionService
+from openwikirag.application.query_routing import QueryRoutePlan, QueryRoutePlanner
 from openwikirag.application.reranking import RerankingProviderError, RerankingService
 from openwikirag.application.retrieval import (
+    CandidateRetrievalResult,
     CandidateRetrievalService,
     RetrievalInputError,
+    SearchFilters,
     SearchRequest,
 )
 from openwikirag.application.source_evidence import SourceEvidence
+from openwikirag.application.wiki_search import (
+    WikiPageSearchDependencyError,
+    WikiPageSearchService,
+)
 from openwikirag.security.authorization import AuthorizationService, Permission, Principal
 
 
@@ -50,11 +57,72 @@ class SearchService:
         resolver: CanonicalEvidenceResolver,
         reranker: RerankingService | None = None,
         graph: GraphExpansionService | None = None,
+        wiki_search: WikiPageSearchService | None = None,
     ) -> None:
         self.retrieval = retrieval
         self.resolver = resolver
         self.reranker = reranker
         self.graph = graph
+        self.wiki_search = wiki_search
+        self.route_planner = QueryRoutePlanner()
+
+    async def retrieve_for_answer(
+        self,
+        *,
+        principal: Principal,
+        request: SearchRequest,
+        explicit_graph_hops: int = 0,
+    ) -> tuple[CandidateRetrievalResult, QueryRoutePlan]:
+        """Plan Wiki/RAG/graph work, then return only source-index candidates."""
+
+        AuthorizationService().require(
+            principal,
+            Permission.READ_DOCUMENTS,
+            resource_tenant_id=str(request.tenant_id),
+        )
+        if UUID(principal.tenant_id) != request.tenant_id:
+            raise RetrievalInputError("Search must use the authenticated tenant.")
+        if explicit_graph_hops and self.graph is None:
+            raise GraphProjectionError("Graph expansion is not configured.")
+
+        try:
+            route = await self.route_planner.plan(
+                principal=principal,
+                request=request,
+                wiki_search=self.wiki_search,
+                graph_available=self.graph is not None,
+                explicit_graph_hops=explicit_graph_hops,
+            )
+        except WikiPageSearchDependencyError:
+            # The page index is an optimization; source RAG remains available
+            # and authoritative when that derived lookup fails.
+            route = QueryRoutePlan(
+                kind="tenant_rag",
+                reason="overview_index_unavailable",
+            )
+        if route.kind != "wiki_first":
+            return await self.retrieval.retrieve(request), route
+
+        scoped_request = SearchRequest(
+            tenant_id=request.tenant_id,
+            query=request.query,
+            mode=request.mode,
+            candidate_limit=request.candidate_limit,
+            filters=SearchFilters(document_version_ids=route.document_version_ids),
+        )
+        candidates = await self.retrieval.retrieve(scoped_request)
+        if candidates.dense_candidates or candidates.sparse_candidates:
+            return candidates, route
+
+        # A Wiki page can be missing, stale, or too broad for vector retrieval.
+        # In that case the canonical tenant-wide RAG index gets the final say.
+        fallback = await self.retrieval.retrieve(request)
+        return fallback, route.model_copy(
+            update={
+                "kind": "tenant_rag",
+                "reason": "overview_no_source_candidates",
+            }
+        )
 
     async def search(
         self,

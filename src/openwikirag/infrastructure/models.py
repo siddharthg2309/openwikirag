@@ -11,6 +11,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -564,6 +565,15 @@ class WikiPageArtifact(Base):
             "artifact_object_key",
             name="uq_wiki_page_artifact_object_key",
         ),
+        Index(
+            "ix_wiki_page_artifacts_search",
+            text(
+                "(setweight(to_tsvector('simple'::regconfig, page_title), 'A') || "
+                "setweight(to_tsvector('simple'::regconfig, page_search_text), 'B'))"
+            ),
+            postgresql_using="gin",
+            postgresql_where=text("page_search_text <> ''"),
+        ).ddl_if(dialect="postgresql"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
@@ -594,6 +604,13 @@ class WikiPageArtifact(Base):
     page_checksum: Mapped[str] = mapped_column(String(64), nullable=False)
     generation_result_checksum_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     content_checksum_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    page_title: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=text("''")
+    )
+    page_search_text: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=text("''")
+    )
+    page_summary_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     artifact_object_key: Mapped[str] = mapped_column(String(512), nullable=False)
     review_status: Mapped[str] = mapped_column(
         String(16), nullable=False, default="draft", server_default=text("'draft'")

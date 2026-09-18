@@ -13,6 +13,7 @@ from openwikirag.application.reranking import RerankingService
 from openwikirag.application.retrieval import CandidateRetrievalConfig, CandidateRetrievalService
 from openwikirag.application.search import SearchService
 from openwikirag.application.vector_index import VectorCollectionConfig
+from openwikirag.application.wiki_search import WikiPageSearchService
 from openwikirag.core.config import get_settings
 from openwikirag.infrastructure.embedding_factory import (
     build_dense_embedding_config,
@@ -68,6 +69,7 @@ async def get_search_service(
             CanonicalEvidenceResolver(session, storage),
             get_reranker(),
             GraphExpansionService(session, storage, graph) if graph else None,
+            WikiPageSearchService(session),
         )
     finally:
         try:
