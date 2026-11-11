@@ -1,0 +1,124 @@
+{
+  "schema_version": "phase13.4-fixture-v1",
+  "description": "Small authored local fixture for comparing Wiki-routed and workspace-wide hybrid retrieval.",
+  "documents": [
+    {
+      "key": "atlas",
+      "title": "Atlas scanned document recovery",
+      "wiki_summary": "Atlas recovers text from scanned documents. OCR runs only when normal PDF extraction yields too little text, and extracted spans retain page offsets for source citations.",
+      "source_text": "Atlas uses optical character recognition (OCR) when ordinary PDF extraction returns fewer than the configured minimum characters. Digital PDFs skip OCR. OCR output keeps page numbers and character offsets so retrieved text can be traced to the uploaded file."
+    },
+    {
+      "key": "beacon",
+      "title": "Beacon current document revisions",
+      "wiki_summary": "Beacon keeps superseded document revisions out of current search results. Reindexing rebuilds the Qdrant projection from the active immutable source version.",
+      "source_text": "When a new document revision becomes current, Beacon scopes retrieval to the active version. Older vector points may remain during rebuild but cannot be returned for the current version. Reindexing derives points from the immutable source checksum and is safe to repeat."
+    },
+    {
+      "key": "cinder",
+      "title": "Cinder hybrid passage retrieval",
+      "wiki_summary": "Cinder combines sparse lexical matches for exact terms with dense semantic matches for paraphrases. Reciprocal Rank Fusion combines the two independently ranked result lists.",
+      "source_text": "Cinder searches sparse term vectors for rare names, codes, and exact phrases. Dense embeddings help when a question expresses the same idea with different wording. Reciprocal Rank Fusion combines the ranked lists without comparing their raw score scales."
+    },
+    {
+      "key": "delta",
+      "title": "Delta citation validation",
+      "wiki_summary": "Delta validates answer citations against current source passages and their document versions. If evidence does not support a claim, the answer is marked insufficient rather than guessed.",
+      "source_text": "Before an answer is returned, Delta checks that every citation points to an existing passage from the current document version. Unsupported claims are removed or rejected. When retrieved evidence is insufficient, the workflow returns an explicit insufficient-evidence result."
+    },
+    {
+      "key": "ember",
+      "title": "Ember Wiki-guided source search",
+      "wiki_summary": "Ember uses a structured Wiki page to shortlist likely document versions for broad questions, then searches source chunks for answer evidence. The Wiki guides retrieval but is not citation evidence.",
+      "source_text": "For a broad overview question, Ember searches the Wiki page projection and uses matching document versions as a source-search filter. Detailed questions search the workspace-wide source index. In both cases, answer citations come from canonical source passages, not generated Wiki text."
+    },
+    {
+      "key": "fjord",
+      "title": "Fjord bounded document processing retries",
+      "wiki_summary": "Fjord retries temporary document-processing failures with bounded exponential backoff. Permanent validation failures remain visible and are not retried.",
+      "source_text": "Fjord retries network timeouts and temporary provider outages with exponential backoff and a maximum attempt count. Unsupported file formats and malformed documents are permanent failures that do not enter the retry loop. Job progress records the current processing step."
+    },
+    {
+      "key": "glint",
+      "title": "Glint retrieval candidate limits",
+      "wiki_summary": "Glint bounds hybrid retrieval candidate counts before fusion and reranking. The same candidate budget should be used when comparing retrieval routes.",
+      "source_text": "Glint applies a bounded candidate limit independently to dense and sparse retrieval. Reciprocal Rank Fusion combines those lists, after which a smaller top-k is selected for downstream evidence resolution. Evaluation reports the candidate limit and final top-k."
+    },
+    {
+      "key": "harbor",
+      "title": "Harbor Wiki search index",
+      "wiki_summary": "Harbor keeps a rebuildable PostgreSQL full-text projection over Wiki titles and summaries. Source chunks remain in the hybrid vector index and remain authoritative for citations.",
+      "source_text": "Harbor indexes Wiki page titles with higher weight than page summary text in PostgreSQL full-text search. The projection can be rebuilt from immutable Wiki artifacts. Qdrant stores dense and sparse vectors for source chunks and does not own their canonical text."
+    },
+    {
+      "key": "indigo",
+      "title": "Indigo semantic embedding identity",
+      "wiki_summary": "Indigo records the dense embedding model identity and dimensions with every vector projection. Changing the model requires a separate compatible index or a rebuild.",
+      "source_text": "Each Indigo vector point records the immutable dense model identity, provider identity, dimensions, and configuration checksum. Query embeddings must use the same model geometry as indexed source vectors. A model migration must not silently mix incompatible vectors."
+    },
+    {
+      "key": "juniper",
+      "title": "Juniper source deletion and stale evidence",
+      "wiki_summary": "Juniper makes deleted or superseded source versions unavailable to answer retrieval and rebuilds derived projections from canonical metadata.",
+      "source_text": "Juniper checks current document and version state before evidence resolution. A deleted or superseded source cannot support a new answer even if an old vector point remains temporarily. Projection cleanup is idempotent and can be replayed from canonical metadata."
+    }
+  ],
+  "queries": [
+    {
+      "id": "q01",
+      "category": "overview_lexical",
+      "query": "Give me an overview of scanned document recovery",
+      "wiki_eligible": true,
+      "relevant_documents": ["atlas"]
+    },
+    {
+      "id": "q02",
+      "category": "overview_lexical",
+      "query": "Summarize current document revisions",
+      "wiki_eligible": true,
+      "relevant_documents": ["beacon"]
+    },
+    {
+      "id": "q03",
+      "category": "overview_paraphrase",
+      "query": "Tell me about passages found when questions use different wording",
+      "wiki_eligible": true,
+      "relevant_documents": ["cinder"]
+    },
+    {
+      "id": "q04",
+      "category": "overview_lexical",
+      "query": "Give me a summary of citation validation",
+      "wiki_eligible": true,
+      "relevant_documents": ["delta"]
+    },
+    {
+      "id": "q05",
+      "category": "overview_lexical",
+      "query": "Quick look at source search",
+      "wiki_eligible": true,
+      "relevant_documents": ["ember"]
+    },
+    {
+      "id": "q06",
+      "category": "overview_lexical",
+      "query": "Tell me about temporary document-processing failures and retries",
+      "wiki_eligible": true,
+      "relevant_documents": ["fjord"]
+    },
+    {
+      "id": "q07",
+      "category": "detailed_exact",
+      "query": "What exact candidate limits does Glint apply before fusion and reranking?",
+      "wiki_eligible": false,
+      "relevant_documents": ["glint"]
+    },
+    {
+      "id": "q08",
+      "category": "detailed_compare",
+      "query": "Compare the exact roles of Harbor's PostgreSQL Wiki index and Qdrant source vectors",
+      "wiki_eligible": false,
+      "relevant_documents": ["harbor"]
+    }
+  ]
+}

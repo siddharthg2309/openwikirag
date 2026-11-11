@@ -1,22 +1,26 @@
-"""Keep the public README concise and aligned with the current implementation."""
+"""Keep the public README concise and aligned with the current product scope."""
 
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def test_readme_contains_architecture_and_explicit_scope_boundaries() -> None:
-    readme = (ROOT / "README.md").read_text()
+def test_readme_presents_wiki_first_document_scope_and_claim_boundaries() -> None:
+    readme = " ".join((ROOT / "README.md").read_text().split())
 
-    assert "## Architecture" in readme
-    assert "## End-to-end workflow" in readme
-    assert "## Technology stack" in readme
+    assert "## Product flow" in readme
+    assert "## Retrieval focus" in readme
+    assert "## Current implementation" in readme
     assert "actions/workflows/ci.yml/badge.svg" in readme
-    assert "filesystem-backed object-volume adapter" in readme.lower()
-    assert "Voice" in readme and "deferred" in readme
-    assert "Qdrant and Neo4j are rebuildable projections" in readme
-    assert "Poppler" in readme and "Tesseract" in readme
-    assert "optional Ollama JSON-schema adapter" in readme
-    assert "optional Ollama `/api/embed` adapter" in readme
+    assert "filesystem-backed object storage" in readme
+    assert "Voice is not implemented yet" in readme
+    assert "tenant isolation" in readme
+    assert "transactional outbox delivery" in readme
+    assert "no latency improvement" in readme
+    assert "deterministic-hash dense provider" in readme
+    assert "4 of 6 overview-eligible queries" in readme
+    assert "ops/benchmark_wiki_retrieval.py" in readme
+    assert "still need a paired benchmark" not in readme
+    assert "Neo4j and MinIO are optional" in readme
     assert "implementation.md" not in readme
     assert "metrics.md" not in readme
