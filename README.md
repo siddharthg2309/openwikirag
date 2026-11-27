@@ -33,7 +33,58 @@ workspace-wide retrieval was 4.65/6.59 ms. The run used the deterministic-hash
 dense provider, so it does not measure semantic embedding quality. This small
 fixture shows no latency improvement.
 
-Rerun the local comparison with a PostgreSQL URL that can create and drop a
+A second authored retrieval fixture exercises 20 documents, 50 indexed source
+chunks, and 30 labeled questions. It reports document Recall@3 and exact
+passage-evidence recall separately. With the deterministic-hash dense provider,
+the new fixture measured sparse document/evidence recall of 0.80/0.80 and
+hybrid recall of 0.37/0.30. These are development-regression results, not
+semantic-model or production accuracy claims. Reproduce them with:
+
+```bash
+uv run python -m openwikirag.evaluation_cli \
+  --dataset evals/retrieval_multichunk.json --k 3
+```
+
+On the same fixture, a pinned free local `nomic-embed-text:v1.5` model reached
+90% document and evidence Recall@3 for dense retrieval. Sparse scored 80%,
+hybrid scored 83.3%, and an optional pinned CPU cross-encoder reranking the
+first 40 hybrid candidates scored 95%. The exact model identities, dataset
+checksum, and per-question results are in
+[`evals/retrieval-multichunk-nomic-2026-11-26.json`](evals/retrieval-multichunk-nomic-2026-11-26.json).
+This is an authored in-memory quality comparison; Qdrant and production
+latency were not measured in this run.
+
+The same fixture was then indexed into a temporary 768-dimensional collection
+on local Qdrant 1.14.1. Nomic and the 40-candidate cross-encoder produced:
+
+| Search mode | Document Recall@3 | Evidence Recall@3 | MRR@3 | nDCG@3 | p50 / p95 local retrieval |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dense | 90% | 90% | 88.3% | 89.1% | 70.3 / 91.7 ms |
+| Sparse | 80% | 80% | 78.3% | 78.8% | 6.3 / 8.2 ms |
+| Hybrid | 80% | 80% | 80% | 80% | 63.7 / 82.2 ms |
+| Hybrid + reranker | 95% | 95% | 96.7% | 96.4% | 197.1 / 239.2 ms |
+
+Each timing has 30 samples after one warm-up per retrieval mode. It includes
+query embedding, live Qdrant search, fusion, and reranking where applicable;
+it excludes indexing and answer generation. The full [Qdrant result and
+per-question scores](evals/retrieval-multichunk-qdrant-nomic-2026-11-26.json)
+record the dataset checksum and model identities. Hybrid was 80% on Qdrant,
+versus 83.3% in memory; the two paths ranked one labeled question differently.
+These local authored-fixture timings and scores are not production claims.
+The temporary collection was removed after the run; the application default
+index still uses the original 128-dimensional configuration.
+
+To reproduce with a running local Qdrant and Ollama and the optional `models`
+dependency group installed:
+
+```bash
+uv run --extra models python ops/benchmark_qdrant_semantic.py \
+  --digest 0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f \
+  --reranker-revision 1b5cd67b15209f24824c50370e0397743aa9b787 \
+  --output evals/retrieval-multichunk-qdrant-nomic-2026-11-26.json
+```
+
+Rerun the Wiki-route comparison with a PostgreSQL URL that can create and drop a
 temporary schema and a running Qdrant service:
 
 ```bash
@@ -45,12 +96,34 @@ uv run python ops/benchmark_wiki_retrieval.py
 The command uses and removes a uniquely named PostgreSQL schema and Qdrant
 collection. The fixture and provider identity are included in its JSON report.
 
-Voice is not implemented yet. The planned flow is:
+Short voice turns now use the same answer workflow as typed questions:
 
 ```text
-audio -> speech-to-text -> existing question path
-answer -> citation validation -> text-to-speech -> audio
+authenticated WAV -> Sarvam STT -> existing answer run and citation validation
+                  -> Sarvam TTS -> text, citations, and WAV audio
 ```
+
+Set `SARVAM_API_KEY` in the server `.env` and configure the existing answer
+model before calling `POST /api/v1/voice/answers` with multipart `audio`
+(mono 16-bit PCM WAV, at most 30 seconds and 5 MiB) and optional
+`conversation_id`. The response includes the transcript, owned answer-run ID,
+validated answer/citations, base64 WAV audio, and STT/answer/TTS timings.
+Raw audio is sent to Sarvam and is not retained in application storage;
+multipart parsing may use a temporary upload buffer, which the route closes
+after reading. The transcript becomes the normal persisted answer query. If TTS
+fails after the answer completes, the response retains the answer and sets
+`audio_status` to `unavailable`. Local fake-provider and full answer-path tests
+pass. One isolated live walkthrough also completed upload, ingestion,
+Sarvam STT, a citation-validated answer, and Sarvam TTS. Its single-run
+STT/answer/TTS times were 707 ms / 34.7 s / 1.01 s. Realtime streaming,
+general speech quality, and production latency remain unverified.
+
+This host has `qwen2.5:7b` installed for answers. Set
+`OPENWIKIRAG_ANSWER_MODEL=qwen2.5:7b` and
+`OPENWIKIRAG_ANSWER_MODEL_DIGEST=845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e`.
+For the Compose API, use
+`OPENWIKIRAG_ANSWER_BASE_URL=http://host.docker.internal:11434`; a host-run
+API uses `http://127.0.0.1:11434`. Recheck the model digest on another machine.
 
 ## Current implementation
 

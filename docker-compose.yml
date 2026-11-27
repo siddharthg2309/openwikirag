@@ -135,7 +135,12 @@ services:
     build:
       context: .
     image: openwikirag:local
-    environment: *openwikirag-environment
+    environment:
+      <<: *openwikirag-environment
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      OPENWIKIRAG_ANSWER_MODEL: ${OPENWIKIRAG_ANSWER_MODEL:-}
+      OPENWIKIRAG_ANSWER_MODEL_DIGEST: ${OPENWIKIRAG_ANSWER_MODEL_DIGEST:-}
+      OPENWIKIRAG_ANSWER_BASE_URL: ${OPENWIKIRAG_ANSWER_BASE_URL:-http://host.docker.internal:11434}
     command: ["uvicorn", "apps.api.app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     depends_on:
       migrate:

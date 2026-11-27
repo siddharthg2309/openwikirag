@@ -13,7 +13,12 @@ def test_readme_presents_wiki_first_document_scope_and_claim_boundaries() -> Non
     assert "## Current implementation" in readme
     assert "actions/workflows/ci.yml/badge.svg" in readme
     assert "filesystem-backed object storage" in readme
-    assert "Voice is not implemented yet" in readme
+    assert "same answer workflow as typed questions" in readme
+    assert "One isolated live walkthrough" in readme
+    assert (
+        "Realtime streaming, general speech quality, and production latency remain unverified"
+        in readme
+    )
     assert "tenant isolation" in readme
     assert "transactional outbox delivery" in readme
     assert "no latency improvement" in readme

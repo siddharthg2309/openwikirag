@@ -88,6 +88,7 @@ class Settings(BaseSettings):
     answer_model: str = Field(default="", max_length=255)
     answer_model_digest: str = Field(default="", pattern=r"^(|[0-9a-f]{64})$")
     answer_base_url: str = Field(default="http://127.0.0.1:11434", min_length=1)
+    sarvam_api_key: str = Field(default="", validation_alias="SARVAM_API_KEY", repr=False)
     wiki_generation_model: str = Field(default="", max_length=255)
     wiki_generation_model_digest: str = Field(default="", pattern=r"^(|[0-9a-f]{64})$")
     wiki_generation_base_url: str = Field(default="http://127.0.0.1:11434", min_length=1)

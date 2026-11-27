@@ -62,6 +62,7 @@ class OllamaAnswerProvider:
                         "messages": context.messages(),
                         "format": DraftAnswer.model_json_schema(),
                         "stream": False,
+                        "keep_alive": "10m",
                         "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 1024},
                     },
                 )

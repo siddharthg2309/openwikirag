@@ -21,6 +21,7 @@ def main() -> None:
     parser.add_argument("--k", type=int, default=3)
     parser.add_argument("--model")
     parser.add_argument("--revision")
+    parser.add_argument("--rerank-window", type=int)
     parser.add_argument("--dense-model")
     parser.add_argument("--dense-digest")
     parser.add_argument("--dense-base-url", default="http://127.0.0.1:11434")
@@ -29,6 +30,8 @@ def main() -> None:
     args = parser.parse_args()
     if bool(args.model) != bool(args.revision):
         parser.error("--model and --revision must be supplied together")
+    if args.rerank_window is not None and not args.model:
+        parser.error("--rerank-window requires --model and --revision")
     if bool(args.dense_model) != bool(args.dense_digest):
         parser.error("--dense-model and --dense-digest must be supplied together")
     provider = (
@@ -56,6 +59,7 @@ def main() -> None:
                 dataset,
                 k=args.k,
                 reranker=provider,
+                rerank_window=args.rerank_window,
                 dense_provider=dense_provider,
                 dense_config=dense_config,
             )

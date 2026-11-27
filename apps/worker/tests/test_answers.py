@@ -151,6 +151,7 @@ async def test_ollama_digest_schema_and_response_bounds() -> None:
             return httpx.Response(200, json={"models": [{"name": "test", "digest": "a" * 64}]})
         body = json.loads(request.content)
         assert body["stream"] is False and body["format"]["type"] == "object"
+        assert body["keep_alive"] == "10m"
         return httpx.Response(
             200,
             json={

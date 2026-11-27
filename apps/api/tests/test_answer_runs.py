@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from math import isfinite
 from uuid import UUID, uuid4
 
 import pytest
@@ -151,7 +152,10 @@ async def test_persisted_success_trace_checksum_and_idempotent_execute(
     assert created.status == "pending" and created.attempts == 0 and created.answer is None
     final = await service.execute(created.id)
     assert final.status == "complete" and final.attempts == 1 and final.answer
+    assert set(service.stage_latency_ms) == set(service.workflow.stages)
+    assert all(isfinite(value) and value >= 0 for value in service.stage_latency_ms.values())
     assert (await service.execute(created.id)) == final
+    assert service.stage_latency_ms == {}
     trace = await service.trace(created.id)
     assert trace["completed_stages"] == list(service.workflow.stages)
     row = await run_context.graph.session.get(AnswerRun, created.id)
@@ -183,6 +187,8 @@ async def test_retryable_run_resumes_and_owner_cannot_be_substituted(
     created = await failed.create(AnswerRequest(query="Aurora", mode="sparse"))
     with pytest.raises(GenerationRetryableError):
         await failed.execute(created.id)
+    assert "generate" not in failed.stage_latency_ms
+    assert "retrieve" in failed.stage_latency_ms
     assert (await failed.get(created.id)).status == "retryable"
     assert (await run_context.service().execute(created.id)).status == "complete"
 

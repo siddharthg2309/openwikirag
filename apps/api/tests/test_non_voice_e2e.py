@@ -1,6 +1,9 @@
-"""Repeatable local proof of the complete non-voice document path."""
+"""Repeatable local proof of document and text/voice answer paths."""
 
+import base64
+import io
 import json
+import wave
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -20,6 +23,7 @@ from apps.api.app.answer_dependencies import get_answer_run_service
 from apps.api.app.dependencies import get_object_storage, get_session
 from apps.api.app.main import app
 from apps.api.app.search_dependencies import get_search_service
+from apps.api.app.voice_routes import get_voice_provider
 from openwikirag.application.answer_runs import AnswerRunService, RunBusyError
 from openwikirag.application.answers import (
     AnswerContext,
@@ -219,6 +223,7 @@ async def e2e_context(tmp_path: Path) -> AsyncIterator[E2EContext]:
             )
         finally:
             app.dependency_overrides.pop(get_answer_run_service, None)
+            app.dependency_overrides.pop(get_voice_provider, None)
             app.dependency_overrides.pop(get_search_service, None)
             app.dependency_overrides.pop(get_object_storage, None)
             app.dependency_overrides.pop(get_session, None)
@@ -238,7 +243,7 @@ def make_token(subject: str, tenant_id: UUID) -> str:
     return jwt.encode(claims, get_settings().jwt_secret, algorithm="HS256")
 
 
-async def test_non_voice_document_walkthrough(e2e_context: E2EContext) -> None:
+async def test_document_text_and_voice_walkthrough(e2e_context: E2EContext) -> None:
     context = e2e_context
     source = (
         b"# Retrieval\nOpenWikiRAG preserves immutable citation provenance.\n"
@@ -408,3 +413,34 @@ async def test_non_voice_document_walkthrough(e2e_context: E2EContext) -> None:
         )
         offset = citation["start_char"] - chunk["normalized_start_char"]
         assert chunk["text"][offset : offset + len(citation["quote"])] == citation["quote"]
+
+        wav_buffer = io.BytesIO()
+        with wave.open(wav_buffer, "wb") as writer:
+            writer.setnchannels(1)
+            writer.setsampwidth(2)
+            writer.setframerate(16000)
+            writer.writeframes(b"\0\0" * 16000)
+        wav_audio = wav_buffer.getvalue()
+
+        class FakeSpeech:
+            async def transcribe(self, audio: bytes) -> str:
+                assert audio == wav_audio
+                return query
+
+            async def synthesize(self, text: str) -> bytes:
+                assert text == answer["text"]
+                return wav_audio
+
+        app.dependency_overrides[get_voice_provider] = lambda: FakeSpeech()
+        voice = await client.post(
+            "/api/v1/voice/answers",
+            headers=headers,
+            files={"audio": ("question.wav", wav_audio, "audio/wav")},
+        )
+        assert voice.status_code == 200, voice.text
+        voice_payload = voice.json()
+        assert voice_payload["transcript"] == query
+        assert voice_payload["answer"]["citations"][0]["document_version_id"] == str(version_id)
+        assert voice_payload["answer"]["text"] == answer["text"]
+        assert base64.b64decode(voice_payload["audio_base64"]) == wav_audio
+        assert voice.headers["Cache-Control"] == "no-store"

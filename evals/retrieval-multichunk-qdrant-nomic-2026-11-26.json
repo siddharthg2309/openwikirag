@@ -1,0 +1,1505 @@
+{
+  "dataset": "authored-multichunk-retrieval-v1",
+  "dataset_sha256": "8ffdaadca1b68005cfe17882ed335cbd4cdc4c33c73213abd1cf16627f63dc1d",
+  "documents": 20,
+  "chunks": 50,
+  "queries": 30,
+  "k": 3,
+  "candidate_window": 50,
+  "dense_model": "nomic-embed-text:v1.5@0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+  "dense_provider": "ollama-embedding:nomic-embed-text:v1.5:expected-digest=0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f:ollama-embedding-api-v2:truncate-false",
+  "sparse_model": "lexical-hash-v1",
+  "reranker": "sentence-transformers:cross-encoder/ms-marco-MiniLM-L2-v2@1b5cd67b15209f24824c50370e0397743aa9b787:cpu:max_length=512",
+  "rerank_candidate_window": 40,
+  "scope": "Authored development regression fixture; not held-out enterprise quality.",
+  "aggregate": {
+    "dense": {
+      "recall": 0.9,
+      "mrr": 0.8833333333333333,
+      "ndcg": 0.8909142695380096,
+      "evidence_recall": 0.9
+    },
+    "sparse": {
+      "recall": 0.8,
+      "mrr": 0.7833333333333333,
+      "ndcg": 0.7876976584523819,
+      "evidence_recall": 0.8
+    },
+    "hybrid": {
+      "recall": 0.8,
+      "mrr": 0.8,
+      "ndcg": 0.8,
+      "evidence_recall": 0.8
+    },
+    "reranked": {
+      "recall": 0.95,
+      "mrr": 0.9666666666666667,
+      "ndcg": 0.9639106470904318,
+      "evidence_recall": 0.95
+    }
+  },
+  "per_query": [
+    {
+      "query_id": "q1",
+      "mode": "dense",
+      "ranking": [
+        "rotation",
+        "ack"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q1",
+      "mode": "sparse",
+      "ranking": [
+        "privacy",
+        "incident"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q1",
+      "mode": "hybrid",
+      "ranking": [
+        "rotation",
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q1",
+      "mode": "reranked",
+      "ranking": [
+        "rotation",
+        "onboarding"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q2",
+      "mode": "dense",
+      "ranking": [
+        "tenant",
+        "privacy"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q2",
+      "mode": "sparse",
+      "ranking": [
+        "tenant",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q2",
+      "mode": "hybrid",
+      "ranking": [
+        "tenant",
+        "release"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q2",
+      "mode": "reranked",
+      "ranking": [
+        "tenant",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q3",
+      "mode": "dense",
+      "ranking": [
+        "outbox",
+        "release"
+      ],
+      "recall": 0.5,
+      "mrr": 1.0,
+      "ndcg": 0.9173194127129571,
+      "evidence_recall": 0.5
+    },
+    {
+      "query_id": "q3",
+      "mode": "sparse",
+      "ranking": [
+        "invoice",
+        "incident",
+        "restore"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q3",
+      "mode": "hybrid",
+      "ranking": [
+        "restore",
+        "release"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q3",
+      "mode": "reranked",
+      "ranking": [
+        "outbox",
+        "ack"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q4",
+      "mode": "dense",
+      "ranking": [
+        "ack",
+        "shipping"
+      ],
+      "recall": 0.5,
+      "mrr": 1.0,
+      "ndcg": 0.9173194127129571,
+      "evidence_recall": 0.5
+    },
+    {
+      "query_id": "q4",
+      "mode": "sparse",
+      "ranking": [
+        "release",
+        "privacy",
+        "restore"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q4",
+      "mode": "hybrid",
+      "ranking": [
+        "onboarding",
+        "shipping",
+        "release"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q4",
+      "mode": "reranked",
+      "ranking": [
+        "ack",
+        "onboarding"
+      ],
+      "recall": 0.5,
+      "mrr": 1.0,
+      "ndcg": 0.9173194127129571,
+      "evidence_recall": 0.5
+    },
+    {
+      "query_id": "q5",
+      "mode": "dense",
+      "ranking": [
+        "rrf",
+        "graph"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q5",
+      "mode": "sparse",
+      "ranking": [
+        "rrf",
+        "release"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q5",
+      "mode": "hybrid",
+      "ranking": [
+        "rrf",
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q5",
+      "mode": "reranked",
+      "ranking": [
+        "rrf",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q6",
+      "mode": "dense",
+      "ranking": [
+        "capital",
+        "graph"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q6",
+      "mode": "sparse",
+      "ranking": [
+        "code"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q6",
+      "mode": "hybrid",
+      "ranking": [
+        "code",
+        "capital"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q6",
+      "mode": "reranked",
+      "ranking": [
+        "code",
+        "shipping"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q7",
+      "mode": "dense",
+      "ranking": [
+        "object",
+        "privacy"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q7",
+      "mode": "sparse",
+      "ranking": [
+        "restore",
+        "incident",
+        "shipping"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q7",
+      "mode": "hybrid",
+      "ranking": [
+        "restore",
+        "incident"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q7",
+      "mode": "reranked",
+      "ranking": [
+        "object",
+        "restore"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q8",
+      "mode": "dense",
+      "ranking": [
+        "capital",
+        "fruit"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q8",
+      "mode": "sparse",
+      "ranking": [
+        "capital",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q8",
+      "mode": "hybrid",
+      "ranking": [
+        "capital",
+        "research"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q8",
+      "mode": "reranked",
+      "ranking": [
+        "capital",
+        "rotation"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q9a",
+      "mode": "dense",
+      "ranking": [
+        "invoice"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q9a",
+      "mode": "sparse",
+      "ranking": [
+        "invoice",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q9a",
+      "mode": "hybrid",
+      "ranking": [
+        "invoice",
+        "research"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q9a",
+      "mode": "reranked",
+      "ranking": [
+        "invoice"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q9b",
+      "mode": "dense",
+      "ranking": [
+        "invoice"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q9b",
+      "mode": "sparse",
+      "ranking": [
+        "invoice",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q9b",
+      "mode": "hybrid",
+      "ranking": [
+        "invoice"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q9b",
+      "mode": "reranked",
+      "ranking": [
+        "invoice"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q10a",
+      "mode": "dense",
+      "ranking": [
+        "onboarding",
+        "ack"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q10a",
+      "mode": "sparse",
+      "ranking": [
+        "onboarding",
+        "privacy",
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q10a",
+      "mode": "hybrid",
+      "ranking": [
+        "onboarding",
+        "invoice"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q10a",
+      "mode": "reranked",
+      "ranking": [
+        "onboarding"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q10b",
+      "mode": "dense",
+      "ranking": [
+        "onboarding",
+        "invoice"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q10b",
+      "mode": "sparse",
+      "ranking": [
+        "onboarding",
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q10b",
+      "mode": "hybrid",
+      "ranking": [
+        "onboarding",
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q10b",
+      "mode": "reranked",
+      "ranking": [
+        "onboarding",
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q11a",
+      "mode": "dense",
+      "ranking": [
+        "restore",
+        "rotation"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q11a",
+      "mode": "sparse",
+      "ranking": [
+        "restore",
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q11a",
+      "mode": "hybrid",
+      "ranking": [
+        "restore",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q11a",
+      "mode": "reranked",
+      "ranking": [
+        "restore",
+        "invoice"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q11b",
+      "mode": "dense",
+      "ranking": [
+        "catalog",
+        "restore"
+      ],
+      "recall": 1.0,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q11b",
+      "mode": "sparse",
+      "ranking": [
+        "restore",
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q11b",
+      "mode": "hybrid",
+      "ranking": [
+        "restore",
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q11b",
+      "mode": "reranked",
+      "ranking": [
+        "restore",
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q12a",
+      "mode": "dense",
+      "ranking": [
+        "privacy",
+        "onboarding"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q12a",
+      "mode": "sparse",
+      "ranking": [
+        "privacy",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q12a",
+      "mode": "hybrid",
+      "ranking": [
+        "privacy",
+        "onboarding"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q12a",
+      "mode": "reranked",
+      "ranking": [
+        "privacy",
+        "onboarding"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q12b",
+      "mode": "dense",
+      "ranking": [
+        "incident",
+        "onboarding"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q12b",
+      "mode": "sparse",
+      "ranking": [
+        "privacy",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q12b",
+      "mode": "hybrid",
+      "ranking": [
+        "incident",
+        "research"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q12b",
+      "mode": "reranked",
+      "ranking": [
+        "privacy",
+        "shipping"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q13a",
+      "mode": "dense",
+      "ranking": [
+        "release",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q13a",
+      "mode": "sparse",
+      "ranking": [
+        "release",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q13a",
+      "mode": "hybrid",
+      "ranking": [
+        "release",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q13a",
+      "mode": "reranked",
+      "ranking": [
+        "release",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q13b",
+      "mode": "dense",
+      "ranking": [
+        "release"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q13b",
+      "mode": "sparse",
+      "ranking": [
+        "release",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q13b",
+      "mode": "hybrid",
+      "ranking": [
+        "release"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q13b",
+      "mode": "reranked",
+      "ranking": [
+        "release",
+        "rotation"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q14a",
+      "mode": "dense",
+      "ranking": [
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q14a",
+      "mode": "sparse",
+      "ranking": [
+        "incident",
+        "onboarding",
+        "privacy"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q14a",
+      "mode": "hybrid",
+      "ranking": [
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q14a",
+      "mode": "reranked",
+      "ranking": [
+        "incident",
+        "privacy"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q14b",
+      "mode": "dense",
+      "ranking": [
+        "privacy",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q14b",
+      "mode": "sparse",
+      "ranking": [
+        "catalog",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q14b",
+      "mode": "hybrid",
+      "ranking": [
+        "incident",
+        "privacy"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q14b",
+      "mode": "reranked",
+      "ranking": [
+        "incident",
+        "privacy"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q15a",
+      "mode": "dense",
+      "ranking": [
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q15a",
+      "mode": "sparse",
+      "ranking": [
+        "catalog",
+        "release"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q15a",
+      "mode": "hybrid",
+      "ranking": [
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q15a",
+      "mode": "reranked",
+      "ranking": [
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q15b",
+      "mode": "dense",
+      "ranking": [
+        "catalog",
+        "graph"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q15b",
+      "mode": "sparse",
+      "ranking": [
+        "catalog",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q15b",
+      "mode": "hybrid",
+      "ranking": [
+        "catalog",
+        "release"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q15b",
+      "mode": "reranked",
+      "ranking": [
+        "catalog",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q16a",
+      "mode": "dense",
+      "ranking": [
+        "research"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q16a",
+      "mode": "sparse",
+      "ranking": [
+        "research",
+        "invoice"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q16a",
+      "mode": "hybrid",
+      "ranking": [
+        "research",
+        "invoice"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q16a",
+      "mode": "reranked",
+      "ranking": [
+        "research",
+        "training"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q16b",
+      "mode": "dense",
+      "ranking": [
+        "research"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q16b",
+      "mode": "sparse",
+      "ranking": [
+        "research",
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q16b",
+      "mode": "hybrid",
+      "ranking": [
+        "research",
+        "catalog"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q16b",
+      "mode": "reranked",
+      "ranking": [
+        "research",
+        "invoice"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q17a",
+      "mode": "dense",
+      "ranking": [
+        "onboarding",
+        "training"
+      ],
+      "recall": 1.0,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q17a",
+      "mode": "sparse",
+      "ranking": [
+        "training",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q17a",
+      "mode": "hybrid",
+      "ranking": [
+        "training",
+        "onboarding"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q17a",
+      "mode": "reranked",
+      "ranking": [
+        "training",
+        "onboarding"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q17b",
+      "mode": "dense",
+      "ranking": [
+        "training",
+        "capital"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q17b",
+      "mode": "sparse",
+      "ranking": [
+        "training",
+        "research"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q17b",
+      "mode": "hybrid",
+      "ranking": [
+        "training",
+        "shipping"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q17b",
+      "mode": "reranked",
+      "ranking": [
+        "training",
+        "onboarding"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q18a",
+      "mode": "dense",
+      "ranking": [
+        "shipping"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q18a",
+      "mode": "sparse",
+      "ranking": [
+        "shipping",
+        "privacy"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q18a",
+      "mode": "hybrid",
+      "ranking": [
+        "shipping",
+        "incident"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q18a",
+      "mode": "reranked",
+      "ranking": [
+        "shipping"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q18b",
+      "mode": "dense",
+      "ranking": [
+        "shipping"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q18b",
+      "mode": "sparse",
+      "ranking": [
+        "shipping"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q18b",
+      "mode": "hybrid",
+      "ranking": [
+        "shipping"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q18b",
+      "mode": "reranked",
+      "ranking": [
+        "shipping"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q19",
+      "mode": "dense",
+      "ranking": [
+        "capital",
+        "fruit"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q19",
+      "mode": "sparse",
+      "ranking": [
+        "restore",
+        "catalog",
+        "incident"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q19",
+      "mode": "hybrid",
+      "ranking": [
+        "fruit",
+        "catalog"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q19",
+      "mode": "reranked",
+      "ranking": [
+        "capital",
+        "restore"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q20",
+      "mode": "dense",
+      "ranking": [
+        "graph",
+        "release"
+      ],
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "evidence_recall": 1.0
+    },
+    {
+      "query_id": "q20",
+      "mode": "sparse",
+      "ranking": [
+        "release",
+        "catalog"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q20",
+      "mode": "hybrid",
+      "ranking": [
+        "release",
+        "catalog"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    },
+    {
+      "query_id": "q20",
+      "mode": "reranked",
+      "ranking": [
+        "release",
+        "catalog"
+      ],
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "evidence_recall": 0.0
+    }
+  ],
+  "latency_ms": {
+    "dense": {
+      "samples": 30,
+      "min": 60.20320799871115,
+      "p50": 70.32397949660663,
+      "p95": 91.71070899901679,
+      "mean": 71.42875559923898,
+      "max": 102.33141600474482
+    },
+    "sparse": {
+      "samples": 30,
+      "min": 3.1864579941611737,
+      "p50": 6.2809999981254805,
+      "p95": 8.191167005861644,
+      "mean": 6.2590541000342155,
+      "max": 9.512250006082468
+    },
+    "hybrid": {
+      "samples": 30,
+      "min": 56.47004099591868,
+      "p50": 63.66206250095274,
+      "p95": 82.16808299766853,
+      "mean": 64.52437223366967,
+      "max": 82.40629200008698
+    },
+    "reranked": {
+      "samples": 30,
+      "min": 148.20825000060722,
+      "p50": 197.05825050186832,
+      "p95": 239.23775000002934,
+      "mean": 201.19613330098218,
+      "max": 247.5579169986304
+    }
+  },
+  "latency_scope": "One warm-up query per retrieval mode and one reranker pair, then one local measured pass; query embedding, index search, fusion, and optional reranking; excludes indexing and answer generation.",
+  "index_backend": "live-qdrant",
+  "collection_geometry": "dense:768-cosine,sparse:hash-dot"
+}

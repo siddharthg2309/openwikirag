@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import json
+import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager
 from typing import Any, Literal, cast
@@ -99,6 +100,7 @@ class AnswerRunService:
         )
         self.workflow.reauthorize = self.authorize
         self.active_run_id: UUID | None = None
+        self.stage_latency_ms: dict[str, float] = {}
 
     async def authorize(self) -> None:
         await require_live_identity(self.session, self.principal)
@@ -254,6 +256,8 @@ class AnswerRunService:
         }
 
     async def events(self, run_id: UUID) -> AsyncIterator[tuple[str, dict[str, Any]]]:
+        # Per-execution diagnostics only; completed runs do not replay old timings.
+        self.stage_latency_ms = {}
         await self.lookup(run_id)
         key = f"answer:{self.tenant_id}:{self.user_id}:{run_id}"
         async with self.mutex(key):
@@ -277,10 +281,15 @@ class AnswerRunService:
                 async with asyncio.timeout(180):
                     self.active_run_id = run_id
                     snapshot = await self.workflow.graph.aget_state(self.workflow.config(run_id))
+                    stage_started = time.perf_counter()
                     async for stage in self.workflow.events(
                         run_id, None if snapshot.values else request, history
                     ):
+                        self.stage_latency_ms[stage] = max(
+                            0.0, (time.perf_counter() - stage_started) * 1000
+                        )
                         yield "progress", {"id": str(run_id), "stage": stage}
+                        stage_started = time.perf_counter()
                     answer = await self.workflow.result(run_id)
                     await self.authorize()
                     payload = answer.model_dump(mode="json")

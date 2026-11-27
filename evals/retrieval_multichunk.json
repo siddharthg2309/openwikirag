@@ -1,0 +1,332 @@
+{
+  "name": "authored-multichunk-retrieval-v1",
+  "documents": {
+    "rotation": "JWT refresh tokens rotate after authentication. Reusing a revoked refresh token fails verification.",
+    "tenant": "Every query requires a tenant identifier. Foreign tenant documents are excluded even when their wording matches.",
+    "outbox": "A transactional outbox commits the job and event in PostgreSQL together. The publisher retries Redis delivery after a failure.",
+    "ack": "The worker acknowledges the Redis message only after committing job success. A crash before acknowledgement causes safe replay.",
+    "rrf": "Reciprocal rank fusion combines dense and sparse ordering using reciprocal ranks, not incomparable raw similarity scores.",
+    "code": "Error E429 indicates a rate limit. Retry E429 with bounded exponential backoff and jitter.",
+    "object": "Raw document bytes live in object storage. PostgreSQL stores immutable version metadata and checksums.",
+    "graph": "Aurora calls Borealis. Borealis depends on Cygnus. Relationship traversal discovers multi-hop dependencies.",
+    "fruit": "Bananas grow in tropical climates. Apples and oranges are popular fruits.",
+    "capital": "Paris is the capital of France. Berlin is the capital of Germany.",
+    "invoice": "Invoices over ten thousand dollars require two independent approvers before payment. The finance clerk records the supplier number and purchase order in the intake ledger. A matching purchase order must exist before the invoice enters approval. The first approver verifies the delivery receipt and the second checks the payment account. Missing receipts pause the invoice rather than allowing an exception by email. The ledger preserves both approval timestamps and the document version used for the decision. A rejected invoice receives a reason code and can be resubmitted as a new version. A payment batch contains only approved invoices and records the bank export checksum. Finance reviews a daily exception report for duplicates, changed bank details, and overdue approvals. The supplier receives a confirmation only after the bank acknowledges the batch.",
+    "onboarding": "New employees receive an account only after the hiring manager confirms their start date. The identity team assigns a temporary credential that expires after the first successful sign in. Access to customer data requires a separate role request approved by the data owner. The onboarding checklist records laptop assignment, training completion, and policy acknowledgement. Managers cannot approve their own privileged access requests. A service desk ticket links every requested role to a business reason and expiry date. The nightly review flags unclaimed accounts and removes temporary permissions after seven days. Human resources sends a departure notice when an employment record closes. That notice triggers account disablement before equipment recovery. The final audit retains the request history while removing active tokens and sessions.",
+    "restore": "A backup is useful only when its database snapshot and object files can be restored together. The restore drill starts in an isolated environment with no route to production traffic. Operators verify the snapshot checksum before importing database rows. They then copy immutable source files and compare each object checksum with its metadata. Search indexes are rebuilt after canonical rows and files are present. A failed checksum stops the drill and records the artifact identifier for investigation. The drill measures the time from starting restore to a successful document search. Teams run one small drill every month and one full archive drill each quarter. The incident commander signs the result with unresolved gaps and the exact backup version. Production credentials are never copied into the drill environment.",
+    "privacy": "The privacy request queue accepts authenticated deletion and export requests for a specific account. An operator verifies ownership before releasing any archive to a requester. Exports include user-owned conversation records but exclude other workspace members data. A deletion request first revokes active sessions so further writes cannot race the purge. The purge job records the affected record identifiers and completion timestamp. Shared document evidence is retained when a different owner still has a valid reason to use it. The request log omits document text and stores only identifiers and status codes. A timeout leaves the request pending for a bounded retry rather than marking it complete. The requester receives a final receipt when all required storage systems confirm deletion. Support staff can see status but cannot download the exported archive.",
+    "release": "A release candidate is built from a pinned source commit and a locked dependency graph. The build job records the image digest and the migration version it expects. Staging runs the upload and cited-answer walkthrough before production deployment. A failed migration keeps the new API image from receiving traffic. Operators compare health checks and error rates during the first fifteen minutes. The rollback plan restores the previous image but does not reverse already committed data automatically. Any irreversible schema change requires an explicit compatibility window. The release note links to the tested commit, migration plan, and observed incidents. A canary tenant receives a small portion of requests before wider rollout. The deployment record preserves who initiated the change and the time of each transition.",
+    "incident": "The incident guide assigns one commander and one communications owner for each active event. The first responder captures the request identifier and affected tenant before changing any service state. A queue backlog is measured separately from API error rate because each indicates a different failure. Temporary mitigations are recorded with their start time and expected removal time. The commander can pause ingestion while preserving already accepted uploads. Every customer update states what is known, what remains uncertain, and the next update time. After recovery, the team compares the timeline with traces and job records. A retrospective identifies one concrete prevention action and an owner. The final report avoids including raw document text or access tokens. Metrics from the incident are retained with the deployment version for later comparison.",
+    "catalog": "The data catalog records each dataset owner, retention period, and permitted use. A new dataset entry must identify its source system and refresh schedule. Analysts can search titles and descriptions without receiving the underlying restricted records. Access to row-level data requires an approved purpose and an expiry date. The catalog marks stale descriptions when a source has not refreshed on schedule. A lineage edge explains which upstream dataset produced each derived table. Owners review access lists each quarter and remove unused grants. Exported catalog metadata omits secrets and personal data values. A retired dataset remains discoverable as a tombstone so broken dependencies can be explained. The catalog search index can be rebuilt from approved metadata records after a service failure.",
+    "research": "The research workspace separates draft notes from approved reports. A researcher attaches source references to each claim before requesting review. Reviewers can reject a claim if the cited passage does not support its wording. The report generator may rewrite style but must preserve cited meaning. Drafts carry a visible status so readers do not mistake them for final guidance. An approved report stores the source versions used during review. If a source is replaced, the report is flagged for another review rather than silently updated. Search can return draft notes to their owner but hides them from ordinary readers. The export process embeds citations alongside statements and includes the review date. A withdrawn report remains in the audit trail but disappears from normal search.",
+    "training": "The training program assigns a course based on role and access level. A learner must complete the safety module before receiving equipment credentials. Course completion is recorded with a score, version, and completion time. A policy revision can require a short refresher even for previously certified staff. Managers receive overdue reminders but cannot edit learner scores. The question bank includes scenarios with several plausible answers to test judgment. Every training record has a retention deadline and a documented deletion route. A failed quiz permits two retries after feedback is shown. The certificate links to the exact course version rather than only the course title. An auditor can verify completion without reading the learner private feedback.",
+    "shipping": "A shipment receives a tracking identifier only after its packed items match the approved order. Warehouse staff scan each item serial number into the packing record. Hazardous material labels are checked by a second trained operator. The carrier pickup scan changes the shipment from ready to in transit. If a parcel is damaged before pickup, staff create a replacement label and void the first one. The customer view shows milestone times but never exposes warehouse employee identifiers. Delivery proof is attached to the final tracking event and retained for the stated period. A missing carrier update creates a follow-up task after twelve hours. Returns are linked to the original shipment but receive their own inspection record. The daily reconciliation compares packed orders with carrier acceptance receipts."
+  },
+  "queries": [
+    {
+      "id": "q1",
+      "text": "What happens when a refresh token is reused?",
+      "grades": {
+        "rotation": 3
+      },
+      "evidence_phrases": {
+        "rotation": "Reusing a revoked refresh token fails verification."
+      }
+    },
+    {
+      "id": "q2",
+      "text": "How are foreign tenant documents excluded?",
+      "grades": {
+        "tenant": 3
+      },
+      "evidence_phrases": {
+        "tenant": "Foreign tenant documents are excluded"
+      }
+    },
+    {
+      "id": "q3",
+      "text": "What protects delivery after a database commit and Redis outage?",
+      "grades": {
+        "outbox": 3,
+        "ack": 1
+      },
+      "evidence_phrases": {
+        "outbox": "publisher retries Redis delivery",
+        "ack": "crash before acknowledgement causes safe replay"
+      }
+    },
+    {
+      "id": "q4",
+      "text": "When does the worker acknowledge the message?",
+      "grades": {
+        "ack": 3,
+        "outbox": 1
+      },
+      "evidence_phrases": {
+        "ack": "acknowledges the Redis message only after committing job success",
+        "outbox": "publisher retries Redis delivery"
+      }
+    },
+    {
+      "id": "q5",
+      "text": "Why not add dense and sparse similarity scores?",
+      "grades": {
+        "rrf": 3
+      },
+      "evidence_phrases": {
+        "rrf": "not incomparable raw similarity scores"
+      }
+    },
+    {
+      "id": "q6",
+      "text": "E429",
+      "grades": {
+        "code": 3
+      },
+      "evidence_phrases": {
+        "code": "Error E429 indicates a rate limit."
+      }
+    },
+    {
+      "id": "q7",
+      "text": "Where are the original document bytes kept?",
+      "grades": {
+        "object": 3
+      },
+      "evidence_phrases": {
+        "object": "Raw document bytes live in object storage."
+      }
+    },
+    {
+      "id": "q8",
+      "text": "Which city is France's capital?",
+      "grades": {
+        "capital": 3
+      },
+      "evidence_phrases": {
+        "capital": "Paris is the capital of France."
+      }
+    },
+    {
+      "id": "q9a",
+      "text": "What approval is required for a large invoice?",
+      "grades": {
+        "invoice": 3
+      },
+      "evidence_phrases": {
+        "invoice": "Invoices over ten thousand dollars require two independent approvers"
+      }
+    },
+    {
+      "id": "q9b",
+      "text": "What keeps rejected invoices auditable after resubmission?",
+      "grades": {
+        "invoice": 3
+      },
+      "evidence_phrases": {
+        "invoice": "A rejected invoice receives a reason code"
+      }
+    },
+    {
+      "id": "q10a",
+      "text": "When may a new employee receive an account?",
+      "grades": {
+        "onboarding": 3
+      },
+      "evidence_phrases": {
+        "onboarding": "only after the hiring manager confirms their start date"
+      }
+    },
+    {
+      "id": "q10b",
+      "text": "Who approves customer data access?",
+      "grades": {
+        "onboarding": 3
+      },
+      "evidence_phrases": {
+        "onboarding": "approved by the data owner"
+      }
+    },
+    {
+      "id": "q11a",
+      "text": "What must be restored together?",
+      "grades": {
+        "restore": 3
+      },
+      "evidence_phrases": {
+        "restore": "database snapshot and object files can be restored together"
+      }
+    },
+    {
+      "id": "q11b",
+      "text": "When are search indexes rebuilt?",
+      "grades": {
+        "restore": 3
+      },
+      "evidence_phrases": {
+        "restore": "Search indexes are rebuilt after canonical rows and files are present"
+      }
+    },
+    {
+      "id": "q12a",
+      "text": "What happens before a privacy purge?",
+      "grades": {
+        "privacy": 3
+      },
+      "evidence_phrases": {
+        "privacy": "first revokes active sessions"
+      }
+    },
+    {
+      "id": "q12b",
+      "text": "What can support staff see?",
+      "grades": {
+        "privacy": 3
+      },
+      "evidence_phrases": {
+        "privacy": "Support staff can see status but cannot download the exported archive"
+      }
+    },
+    {
+      "id": "q13a",
+      "text": "What identifies a release candidate?",
+      "grades": {
+        "release": 3
+      },
+      "evidence_phrases": {
+        "release": "pinned source commit and a locked dependency graph"
+      }
+    },
+    {
+      "id": "q13b",
+      "text": "What happens if migration fails?",
+      "grades": {
+        "release": 3
+      },
+      "evidence_phrases": {
+        "release": "failed migration keeps the new API image from receiving traffic"
+      }
+    },
+    {
+      "id": "q14a",
+      "text": "Who coordinates an active incident?",
+      "grades": {
+        "incident": 3
+      },
+      "evidence_phrases": {
+        "incident": "one commander and one communications owner"
+      }
+    },
+    {
+      "id": "q14b",
+      "text": "Can ingestion be paused without deleting uploads?",
+      "grades": {
+        "incident": 3
+      },
+      "evidence_phrases": {
+        "incident": "pause ingestion while preserving already accepted uploads"
+      }
+    },
+    {
+      "id": "q15a",
+      "text": "What does a new catalog entry identify?",
+      "grades": {
+        "catalog": 3
+      },
+      "evidence_phrases": {
+        "catalog": "source system and refresh schedule"
+      }
+    },
+    {
+      "id": "q15b",
+      "text": "What does a lineage edge explain?",
+      "grades": {
+        "catalog": 3
+      },
+      "evidence_phrases": {
+        "catalog": "which upstream dataset produced each derived table"
+      }
+    },
+    {
+      "id": "q16a",
+      "text": "What must a researcher attach before review?",
+      "grades": {
+        "research": 3
+      },
+      "evidence_phrases": {
+        "research": "source references to each claim"
+      }
+    },
+    {
+      "id": "q16b",
+      "text": "What happens when an approved report source is replaced?",
+      "grades": {
+        "research": 3
+      },
+      "evidence_phrases": {
+        "research": "flagged for another review rather than silently updated"
+      }
+    },
+    {
+      "id": "q17a",
+      "text": "What must happen before equipment credentials?",
+      "grades": {
+        "training": 3
+      },
+      "evidence_phrases": {
+        "training": "complete the safety module"
+      }
+    },
+    {
+      "id": "q17b",
+      "text": "What does a certificate link to?",
+      "grades": {
+        "training": 3
+      },
+      "evidence_phrases": {
+        "training": "the exact course version"
+      }
+    },
+    {
+      "id": "q18a",
+      "text": "When is a tracking identifier assigned?",
+      "grades": {
+        "shipping": 3
+      },
+      "evidence_phrases": {
+        "shipping": "only after its packed items match the approved order"
+      }
+    },
+    {
+      "id": "q18b",
+      "text": "What triggers a shipment follow-up task?",
+      "grades": {
+        "shipping": 3
+      },
+      "evidence_phrases": {
+        "shipping": "missing carrier update creates a follow-up task after twelve hours"
+      }
+    },
+    {
+      "id": "q19",
+      "text": "Which cities are named as national capitals?",
+      "grades": {
+        "capital": 3
+      },
+      "evidence_phrases": {
+        "capital": "Berlin is the capital of Germany."
+      }
+    },
+    {
+      "id": "q20",
+      "text": "Which named services have a dependency chain?",
+      "grades": {
+        "graph": 3
+      },
+      "evidence_phrases": {
+        "graph": "Borealis depends on Cygnus."
+      }
+    }
+  ],
+  "index_all_chunks": true
+}
