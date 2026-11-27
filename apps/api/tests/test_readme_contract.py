@@ -15,10 +15,8 @@ def test_readme_presents_wiki_first_document_scope_and_claim_boundaries() -> Non
     assert "filesystem-backed object storage" in readme
     assert "same answer workflow as typed questions" in readme
     assert "One isolated live walkthrough" in readme
-    assert (
-        "Realtime streaming, general speech quality, and production latency remain unverified"
-        in readme
-    )
+    assert "Short and one-turn realtime voice paths are locally verified" in readme
+    assert "General speech quality and production latency remain unverified" in readme
     assert "tenant isolation" in readme
     assert "transactional outbox delivery" in readme
     assert "no latency improvement" in readme

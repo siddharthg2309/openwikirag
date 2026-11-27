@@ -4,7 +4,7 @@
 
 OpenWikiRAG turns stored documents into a structured Wiki, then uses that Wiki
 to guide retrieval over the original sources and answer questions with
-citations. Voice is planned as another way to ask and hear the same answer.
+citations. Voice uses the same cited answer workflow for spoken questions.
 
 ## Product flow
 
@@ -115,8 +115,19 @@ fails after the answer completes, the response retains the answer and sets
 `audio_status` to `unavailable`. Local fake-provider and full answer-path tests
 pass. One isolated live walkthrough also completed upload, ingestion,
 Sarvam STT, a citation-validated answer, and Sarvam TTS. Its single-run
-STT/answer/TTS times were 707 ms / 34.7 s / 1.01 s. Realtime streaming,
-general speech quality, and production latency remain unverified.
+STT/answer/TTS times were 707 ms / 34.7 s / 1.01 s. General speech quality
+and production latency remain unverified.
+
+For one realtime turn, connect to `WS /api/v1/voice/stream`. Send a JSON
+`start` message with `access_token` and optional `conversation_id`, then mono
+16-bit 16 kHz PCM binary frames of at most 100 ms each, followed by
+`{"type":"end"}`. The route accepts at most 30 seconds of audio. It sends VAD
+and partial/final transcript events, answer progress, the validated answer,
+then MP3 audio chunks on the same socket. The API opens a separate Sarvam STT
+socket; TTS uses Sarvam's HTTP audio stream. A single isolated local walkthrough
+completed this path, including an owned source citation. Its first partial
+arrived at 2.34 s and first audio at 27.36 s; answer generation accounted for
+21.64 s of the 27.86 s total. These are one-run timings, not latency targets.
 
 This host has `qwen2.5:7b` installed for answers. Set
 `OPENWIKIRAG_ANSWER_MODEL=qwen2.5:7b` and
@@ -156,7 +167,8 @@ MinIO services.
 - A local paired retrieval baseline is available; its authored fixture does
   not establish broad semantic quality, and Wiki routing was slower in that
   measured environment.
-- Voice input and output are specified and unimplemented.
+- Short and one-turn realtime voice paths are locally verified with Sarvam;
+  general speech quality and concurrent capacity remain unverified.
 - Production capacity, broad retrieval quality, and hosted deployment remain
   unclaimed.
 

@@ -87,8 +87,14 @@ async def get_current_principal(
     if credentials is None:
         raise _unauthorized("Bearer authentication is required.")
 
+    return await authenticate_token(credentials.credentials, session)
+
+
+async def authenticate_token(token: str, session: AsyncSession) -> Principal:
+    """Resolve the same current membership for HTTP and realtime voice."""
+
     try:
-        claims = await asyncio.to_thread(authenticator.verify, credentials.credentials)
+        claims = await asyncio.to_thread(authenticator.verify, token)
     except InvalidAccessTokenError as exc:
         raise _unauthorized("The access token is invalid.") from exc
 

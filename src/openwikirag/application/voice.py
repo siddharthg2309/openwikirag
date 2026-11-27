@@ -2,10 +2,14 @@
 
 import io
 import wave
-from typing import Protocol
+from collections.abc import AsyncIterator
+from contextlib import AbstractAsyncContextManager
+from typing import Any, Protocol
 
 MAX_VOICE_BYTES = 5 * 1024 * 1024
 MAX_VOICE_SECONDS = 30
+MAX_REALTIME_FRAME_BYTES = 3200
+MAX_REALTIME_PCM_BYTES = 16000 * 2 * MAX_VOICE_SECONDS
 
 
 class VoiceInputError(ValueError):
@@ -49,3 +53,15 @@ class SpeechToText(Protocol):
 class TextToSpeech(Protocol):
     async def synthesize(self, text: str) -> bytes:
         """Return a complete WAV audio response."""
+
+
+class RealtimeSpeechStream(Protocol):
+    async def send_audio(self, pcm: bytes) -> None: ...
+
+    async def receive(self) -> dict[str, Any]: ...
+
+
+class RealtimeVoiceProvider(Protocol):
+    def open_realtime_stt(self) -> AbstractAsyncContextManager[RealtimeSpeechStream]: ...
+
+    def stream_speech(self, text: str) -> AsyncIterator[bytes]: ...

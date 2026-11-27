@@ -1,5 +1,6 @@
 """Repeatable local proof of document and text/voice answer paths."""
 
+import asyncio
 import base64
 import io
 import json
@@ -9,7 +10,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 import jwt
@@ -19,6 +20,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from apps.api.app import realtime_voice_routes
 from apps.api.app.answer_dependencies import get_answer_run_service
 from apps.api.app.dependencies import get_object_storage, get_session
 from apps.api.app.main import app
@@ -243,7 +245,9 @@ def make_token(subject: str, tenant_id: UUID) -> str:
     return jwt.encode(claims, get_settings().jwt_secret, algorithm="HS256")
 
 
-async def test_document_text_and_voice_walkthrough(e2e_context: E2EContext) -> None:
+async def test_document_text_and_voice_walkthrough(
+    e2e_context: E2EContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
     context = e2e_context
     source = (
         b"# Retrieval\nOpenWikiRAG preserves immutable citation provenance.\n"
@@ -444,3 +448,85 @@ async def test_document_text_and_voice_walkthrough(e2e_context: E2EContext) -> N
         assert voice_payload["answer"]["text"] == answer["text"]
         assert base64.b64decode(voice_payload["audio_base64"]) == wav_audio
         assert voice.headers["Cache-Control"] == "no-store"
+
+        class RealtimeSocket:
+            def __init__(self) -> None:
+                self.incoming: list[dict[str, Any]] = [
+                    {
+                        "type": "websocket.receive",
+                        "text": json.dumps(
+                            {"type": "start", "access_token": headers["Authorization"][7:]}
+                        ),
+                    },
+                    {"type": "websocket.receive", "bytes": b"\x01\x00" * 1600},
+                    {"type": "websocket.receive", "text": '{"type":"end"}'},
+                ]
+                self.outgoing: list[dict[str, Any] | bytes] = []
+                self.close_code: int | None = None
+
+            async def accept(self) -> None:
+                pass
+
+            async def receive(self) -> dict[str, Any]:
+                if self.incoming:
+                    return self.incoming.pop(0)
+                pending: asyncio.Future[dict[str, Any]] = asyncio.Future()
+                return await pending
+
+            async def send_json(self, value: dict[str, Any]) -> None:
+                self.outgoing.append(value)
+
+            async def send_bytes(self, value: bytes) -> None:
+                self.outgoing.append(value)
+
+            async def close(self, *, code: int) -> None:
+                self.close_code = code
+
+        class RealtimeStream:
+            def __init__(self) -> None:
+                self.frames: list[bytes] = []
+                self.events: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+
+            async def send_audio(self, pcm: bytes) -> None:
+                self.frames.append(pcm)
+                if len(self.frames) == 1:
+                    await self.events.put({"event": "transcript.partial", "text": "immutable"})
+                if len(self.frames) == 7:
+                    await self.events.put({"event": "transcript.final", "text": query})
+
+            async def receive(self) -> dict[str, Any]:
+                return await self.events.get()
+
+        class RealtimeProvider:
+            @asynccontextmanager
+            async def open_realtime_stt(self) -> AsyncIterator[RealtimeStream]:
+                yield RealtimeStream()
+
+            async def stream_speech(self, text: str) -> AsyncIterator[bytes]:
+                assert "immutable citation provenance" in text
+                yield b"ID3realtime-audio"
+
+        @asynccontextmanager
+        async def realtime_answers(
+            principal: Principal, session: AsyncSession, storage: LocalObjectStorage
+        ) -> AsyncIterator[AnswerRunService]:
+            assert principal == context.principal and session is context.session
+            assert storage is context.storage
+            yield answer_service
+
+        monkeypatch.setattr(realtime_voice_routes, "answer_service", realtime_answers)
+        realtime_socket = RealtimeSocket()
+        await realtime_voice_routes.realtime_voice(
+            cast(Any, realtime_socket), context.session, context.storage, RealtimeProvider()
+        )
+        assert realtime_socket.close_code == 1000
+        realtime_events = [
+            item for item in realtime_socket.outgoing if isinstance(item, dict)
+        ]
+        assert any(item["type"] == "transcript_partial" for item in realtime_events)
+        realtime_answer = next(item for item in realtime_events if item["type"] == "answer")
+        assert realtime_answer["answer"]["citations"][0]["document_version_id"] == str(
+            version_id
+        )
+        assert b"ID3realtime-audio" in realtime_socket.outgoing
+        assert realtime_events[-1]["audio_status"] == "available"

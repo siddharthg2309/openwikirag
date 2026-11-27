@@ -24,6 +24,7 @@ from .document_routes import router as document_router
 from .job_routes import router as job_router
 from .observability import RequestContextMiddleware
 from .rate_limit import ApiRateLimitMiddleware, AuthRateLimitMiddleware
+from .realtime_voice_routes import router as realtime_voice_router
 from .request_limits import RequestSizeLimitMiddleware
 from .search_routes import router as search_router
 from .voice_routes import router as voice_router
@@ -45,6 +46,7 @@ app.include_router(wiki_router)
 app.include_router(search_router)
 app.include_router(answer_router)
 app.include_router(voice_router)
+app.include_router(realtime_voice_router)
 app.include_router(conversation_router)
 app.include_router(memory_router)
 auth_rate_limiter = (
